@@ -291,6 +291,39 @@ async def test_queue_includes_user_agent_header() -> None:
 
 
 @pytest.mark.asyncio
+async def test_queue_includes_integration_in_user_agent() -> None:
+    """Test that the integration parameter is included in the User-Agent header."""
+    client = DecartClient(api_key="test-key", integration="langchain/0.1.0")
+
+    with patch("aiohttp.ClientSession") as mock_session_cls:
+        mock_response = MagicMock()
+        mock_response.ok = True
+        mock_response.json = AsyncMock(return_value={"job_id": "job-123", "status": "pending"})
+
+        mock_session = MagicMock()
+        mock_session.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session.__aexit__ = AsyncMock(return_value=None)
+        mock_session.post = MagicMock()
+        mock_session.post.return_value.__aenter__ = AsyncMock(return_value=mock_response)
+        mock_session.post.return_value.__aexit__ = AsyncMock(return_value=None)
+
+        mock_session_cls.return_value = mock_session
+
+        await client.queue.submit(
+            {
+                "model": models.video("lucy-latest"),
+                "prompt": "Apply a cinematic grade",
+                "data": b"fake video data",
+            }
+        )
+
+        headers = mock_session.post.call_args[1].get("headers", {})
+        assert headers["User-Agent"].startswith("decart-python-sdk/")
+        assert "lang/py" in headers["User-Agent"]
+        assert headers["User-Agent"].endswith(" langchain/0.1.0")
+
+
+@pytest.mark.asyncio
 async def test_queue_submit_surfaces_backend_error() -> None:
     client = DecartClient(api_key="test-key")
 

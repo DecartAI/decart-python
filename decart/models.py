@@ -32,15 +32,7 @@ VideoModels = Literal[
     # Deprecated / alias names
     "lucy-restyle-v2v",
 ]
-ImageModels = Literal[
-    # Canonical names
-    "lucy-image-2",
-    # Latest alias (server-side resolution)
-    "lucy-image-latest",
-    # Deprecated names
-    "lucy-pro-i2i",
-]
-Model = Literal[RealTimeModels, VideoModels, ImageModels]
+Model = Literal[RealTimeModels, VideoModels]
 
 RealtimeSpeed = Literal["fast"]
 """Realtime speed tier. ``"fast"`` serves the session from a higher-compute tier
@@ -49,8 +41,6 @@ for lower latency and higher throughput; omit it (the default) for standard mode
 MODEL_ALIASES: dict[str, str] = {
     # Video aliases
     "lucy-restyle-v2v": "lucy-restyle-2",
-    # Image aliases
-    "lucy-pro-i2i": "lucy-image-2",
 }
 
 _warned_aliases: set[str] = set()
@@ -112,9 +102,6 @@ class ModelDefinition(DecartBaseModel, Generic[ModelT]):
 
 
 # Type aliases for model definitions that support specific APIs
-ImageModelDefinition = ModelDefinition[ImageModels]
-"""Type alias for model definitions that support synchronous processing (process API)."""
-
 VideoModelDefinition = ModelDefinition[VideoModels]
 """Type alias for model definitions that support queue processing (queue API)."""
 
@@ -165,19 +152,6 @@ class VideoEdit2Input(DecartBaseModel):
     prompt: str = Field(..., max_length=1000)
     reference_image: Optional[FileInput] = None
     data: FileInput
-    seed: Optional[int] = None
-    resolution: Optional[str] = None
-    enhance_prompt: Optional[bool] = None
-
-
-class ImageToImageInput(DecartBaseModel):
-    prompt: str = Field(
-        ...,
-        min_length=1,
-        max_length=1000,
-    )
-    data: FileInput
-    reference_image: Optional[FileInput] = None
     seed: Optional[int] = None
     resolution: Optional[str] = None
     enhance_prompt: Optional[bool] = None
@@ -344,35 +318,6 @@ _MODELS = {
             input_schema=VideoRestyleInput,
         ),
     },
-    "image": {
-        # Canonical names
-        "lucy-image-2": ModelDefinition(
-            name="lucy-image-2",
-            url_path="/v1/generate/lucy-image-2",
-            fps=25,
-            width=1280,
-            height=704,
-            input_schema=ImageToImageInput,
-        ),
-        # Latest alias (server-side resolution)
-        "lucy-image-latest": ModelDefinition(
-            name="lucy-image-latest",
-            url_path="/v1/generate/lucy-image-latest",
-            fps=25,
-            width=1280,
-            height=704,
-            input_schema=ImageToImageInput,
-        ),
-        # Deprecated names
-        "lucy-pro-i2i": ModelDefinition(
-            name="lucy-pro-i2i",
-            url_path="/v1/generate/lucy-pro-i2i",
-            fps=25,
-            width=1280,
-            height=704,
-            input_schema=ImageToImageInput,
-        ),
-    },
 }
 
 
@@ -401,21 +346,6 @@ class Models:
         _warn_deprecated(model)
         try:
             return _MODELS["video"][model]  # type: ignore[return-value]
-        except KeyError:
-            raise ModelNotFoundError(model)
-
-    @staticmethod
-    def image(model: ImageModels) -> ImageModelDefinition:
-        """
-        Get an image model definition.
-        Image models only support the process (sync) API.
-
-        Available models:
-            - "lucy-image-2" - Image-to-image
-        """
-        _warn_deprecated(model)
-        try:
-            return _MODELS["image"][model]  # type: ignore[return-value]
         except KeyError:
             raise ModelNotFoundError(model)
 

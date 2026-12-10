@@ -2,11 +2,8 @@ import aiohttp
 import aiofiles
 import asyncio
 from pathlib import Path
-from typing import Any, Optional
 from ..types import FileInput
-from ..models import ModelDefinition
-from ..errors import InvalidInputError, ProcessingError
-from .._user_agent import build_user_agent
+from ..errors import InvalidInputError
 
 
 async def file_input_to_bytes(
@@ -84,61 +81,3 @@ async def file_input_to_bytes(
         return content, "application/octet-stream"
 
     raise InvalidInputError(f"Invalid file input type: {type(input_data)}")
-
-
-async def send_request(
-    session: aiohttp.ClientSession,
-    base_url: str,
-    api_key: str,
-    model: ModelDefinition[str],
-    inputs: dict[str, Any],
-    cancel_token: Optional[asyncio.Event] = None,
-    integration: Optional[str] = None,
-) -> bytes:
-    form_data = aiohttp.FormData()
-
-    for key, value in inputs.items():
-        if value is not None:
-            if key in ("data", "start", "end", "reference_image"):
-                content, content_type = await file_input_to_bytes(value, session)
-                form_data.add_field(key, content, content_type=content_type)
-            else:
-                form_data.add_field(key, str(value))
-
-    endpoint = f"{base_url}{model.url_path}"
-
-    async def make_request() -> bytes:
-        async with session.post(
-            endpoint,
-            headers={
-                "X-API-KEY": api_key,
-                "User-Agent": build_user_agent(integration),
-            },
-            data=form_data,
-        ) as response:
-            if not response.ok:
-                error_text = await response.text()
-                raise ProcessingError(f"Processing failed: {response.status} - {error_text}")
-            return await response.read()
-
-    if cancel_token:
-        request_task = asyncio.create_task(make_request())
-        cancel_task = asyncio.create_task(cancel_token.wait())
-
-        done, pending = await asyncio.wait(
-            [request_task, cancel_task], return_when=asyncio.FIRST_COMPLETED
-        )
-
-        for task in pending:
-            task.cancel()
-
-        if cancel_task in done:
-            try:
-                await request_task
-            except asyncio.CancelledError:
-                pass
-            raise asyncio.CancelledError("Request cancelled by user")
-
-        return await request_task
-
-    return await make_request()

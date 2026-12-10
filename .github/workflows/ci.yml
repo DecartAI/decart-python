@@ -91,7 +91,6 @@ jobs:
         run: |
           echo "Checking examples compile without syntax errors..."
           uv run python -m py_compile examples/process_video.py
-          uv run python -m py_compile examples/process_image.py
           uv run python -m py_compile examples/realtime_synthetic.py
           uv run python -m py_compile examples/realtime_file.py
           echo "✅ All examples have valid syntax"

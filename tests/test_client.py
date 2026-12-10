@@ -9,7 +9,6 @@ class TestDecartClient:
         """Creates a client with explicit api_key."""
         client = DecartClient(api_key="test-key")
         assert client is not None
-        assert client.process is not None
         assert client.api_key == "test-key"
 
     def test_create_client_from_env_var(self, monkeypatch: pytest.MonkeyPatch) -> None:
