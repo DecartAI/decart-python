@@ -102,23 +102,6 @@ def test_deprecated_video_models() -> None:
         assert "lucy-restyle-2" in str(w[0].message)
 
 
-def test_canonical_image_models() -> None:
-    model = models.image("lucy-image-2")
-    assert model.name == "lucy-image-2"
-    assert model.url_path == "/v1/generate/lucy-image-2"
-
-
-def test_deprecated_image_models() -> None:
-    _warned_aliases.clear()
-
-    with warnings.catch_warnings(record=True) as w:
-        warnings.simplefilter("always")
-        model = models.image("lucy-pro-i2i")
-        assert model.name == "lucy-pro-i2i"
-        assert len(w) == 1
-        assert "lucy-image-2" in str(w[0].message)
-
-
 def test_deprecation_warning_only_once() -> None:
     _warned_aliases.clear()
 
@@ -182,12 +165,6 @@ def test_latest_video_models() -> None:
     assert model.fps == 22
 
 
-def test_latest_image_models() -> None:
-    model = models.image("lucy-image-latest")
-    assert model.name == "lucy-image-latest"
-    assert model.url_path == "/v1/generate/lucy-image-latest"
-
-
 def test_latest_aliases_no_deprecation_warning() -> None:
     _warned_aliases.clear()
 
@@ -199,7 +176,6 @@ def test_latest_aliases_no_deprecation_warning() -> None:
         models.video("lucy-latest")
         models.video("lucy-vton-latest")
         models.video("lucy-restyle-latest")
-        models.image("lucy-image-latest")
         assert len(w) == 0
 
 
@@ -228,9 +204,8 @@ def test_realtime_fast_speed_capability_pinned_to_lucy_2_5_2_6_and_vton_3_5_3_6(
 
 
 def test_non_realtime_models_advertise_no_speeds() -> None:
-    for surface in ("video", "image"):
-        for model in _MODELS[surface].values():
-            assert model.supported_speeds == ()
+    for model in _MODELS["video"].values():
+        assert model.supported_speeds == ()
 
 
 def test_realtime_speed_literal_is_fast_only() -> None:

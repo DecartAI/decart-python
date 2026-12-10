@@ -21,7 +21,6 @@ export DECART_API_KEY="your-api-key-here"
 ### Process API
 
 - **`process_video.py`** - Edit a local video with `lucy-latest`
-- **`process_image.py`** - Edit the bundled example image with `lucy-image-2`
 - **`process_url.py`** - Transform videos from URLs
 
 ### Realtime API
@@ -45,15 +44,11 @@ standard mode. The playground exposes it as
 
 ### Running Examples
 
-`process_image.py` uses the bundled `examples/files/image.png` asset.
 `process_video.py` expects you to place a local video at `examples/assets/example_video.mp4` first.
 
 ```bash
 # Edit a local video (requires examples/assets/example_video.mp4)
 python examples/process_video.py
-
-# Edit the bundled example image
-python examples/process_image.py
 
 # Transform video from URL
 python examples/process_url.py

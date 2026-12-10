@@ -27,41 +27,6 @@ def get_client(api_key: str) -> DecartClient:
 
 
 # ============================================================================
-# Image Processing (Process API)
-# ============================================================================
-
-
-async def process_image_to_image(
-    api_key: str,
-    prompt: str,
-    input_image: str,
-    seed: Optional[int],
-    strength: float,
-) -> tuple[Optional[bytes], str]:
-    """Edit an image with text instructions."""
-    try:
-        if not input_image:
-            return None, "Please upload an image"
-
-        client = get_client(api_key)
-
-        options = {
-            "model": models.image("lucy-image-2"),
-            "prompt": prompt,
-            "data": Path(input_image),
-        }
-        if seed:
-            options["seed"] = seed
-        if strength:
-            options["strength"] = strength
-
-        result = await client.process(options)
-        return result, f"Success! Edited image with instructions: '{prompt[:50]}...'"
-    except Exception as e:
-        return None, f"Error: {str(e)}"
-
-
-# ============================================================================
 # Video Processing (Queue API)
 # ============================================================================
 
@@ -225,39 +190,6 @@ def create_ui():
         )
 
         with gr.Tabs():
-            # ================================================================
-            # Image Processing Tab
-            # ================================================================
-            with gr.TabItem("Image Editing"):
-                gr.Markdown("### Image to Image")
-                with gr.Row():
-                    with gr.Column():
-                        i2i_input = gr.Image(label="Input Image", type="filepath")
-                        i2i_prompt = gr.Textbox(
-                            label="Prompt",
-                            placeholder="Apply a painterly anime key-art treatment",
-                            lines=2,
-                        )
-                        with gr.Row():
-                            i2i_seed = gr.Number(label="Seed (optional)", precision=0)
-                            i2i_strength = gr.Slider(
-                                label="Strength",
-                                minimum=0.0,
-                                maximum=1.0,
-                                value=0.75,
-                                step=0.05,
-                            )
-                        i2i_btn = gr.Button("Edit Image", variant="primary")
-                    with gr.Column():
-                        i2i_output = gr.Image(label="Edited Image", type="filepath")
-                        i2i_status = gr.Textbox(label="Status", interactive=False)
-
-                i2i_btn.click(
-                    fn=lambda *args: asyncio.run(process_image_to_image(*args)),
-                    inputs=[api_key, i2i_prompt, i2i_input, i2i_seed, i2i_strength],
-                    outputs=[i2i_output, i2i_status],
-                )
-
             # ================================================================
             # Video Processing Tab
             # ================================================================

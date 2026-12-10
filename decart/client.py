@@ -1,11 +1,8 @@
 import os
 from types import TracebackType
-from typing import Any, Optional
+from typing import Optional
 import aiohttp
-from pydantic import ValidationError
-from .errors import InvalidAPIKeyError, InvalidBaseURLError, InvalidInputError
-from .models import ModelDefinition
-from .process.request import send_request
+from .errors import InvalidAPIKeyError, InvalidBaseURLError
 from .queue.client import QueueClient
 from .tokens.client import TokensClient
 
@@ -20,11 +17,11 @@ except ImportError:
 
 class DecartClient:
     """
-    Decart API client for image editing, video editing, and realtime workflows.
+    Decart API client for video editing and realtime workflows.
 
     Args:
         api_key: Your Decart API key. Defaults to the DECART_API_KEY environment variable.
-        base_url: API base URL for batch/process/queue endpoints (defaults to https://api.decart.ai)
+        base_url: API base URL for batch/queue endpoints (defaults to https://api.decart.ai)
         realtime_base_url: WebSocket base URL for realtime streaming (defaults to wss://api.decart.ai)
         integration: Optional integration identifier (e.g., "langchain/0.1.0")
 
@@ -35,13 +32,6 @@ class DecartClient:
 
         # Option 2: Using DECART_API_KEY environment variable
         client = DecartClient()
-
-        # Image editing (sync) - use process()
-        image = await client.process({
-            "model": models.image("lucy-image-2"),
-            "prompt": "Apply a painterly oil-on-canvas look while preserving the composition",
-            "data": open("input.png", "rb"),
-        })
 
         # Video editing (async) - use queue
         result = await client.queue.submit_and_poll({
@@ -140,72 +130,3 @@ class DecartClient:
     ) -> None:
         """Async context manager exit."""
         await self.close()
-
-    async def process(self, options: dict[str, Any]) -> bytes:
-        """
-        Process synchronously using the model definition's configured endpoint.
-
-        For video editing, use the queue API instead:
-            result = await client.queue.submit_and_poll({...})
-
-        Args:
-            options: Processing options including model and inputs
-                - model: ModelDefinition from models.image() or constructed directly
-                - prompt: Text instructions describing the requested edit
-                - Additional model-specific inputs
-
-        Returns:
-            Generated/transformed image as bytes
-
-        Raises:
-            InvalidInputError: If inputs are invalid
-            ProcessingError: If processing fails
-        """
-        if "model" not in options:
-            raise InvalidInputError("model is required")
-
-        model: ModelDefinition[str] = options["model"]
-
-        cancel_token = options.get("cancel_token")
-
-        inputs = {k: v for k, v in options.items() if k not in ("model", "cancel_token")}
-
-        # File fields that need special handling (not validated by Pydantic)
-        FILE_FIELDS = {"data", "start", "end", "reference_image"}
-
-        # Separate file inputs from regular inputs
-        file_inputs = {k: v for k, v in inputs.items() if k in FILE_FIELDS}
-        non_file_inputs = {k: v for k, v in inputs.items() if k not in FILE_FIELDS}
-
-        if model.input_schema is None:
-            processed_inputs = {k: v for k, v in inputs.items() if v is not None}
-        else:
-            # Validate non-file inputs and create placeholder for file fields
-            validation_inputs = {
-                **non_file_inputs,
-                **{k: b"" for k in file_inputs.keys()},  # Placeholder bytes for validation
-            }
-
-            try:
-                validated_inputs = model.input_schema(**validation_inputs)
-            except ValidationError as e:
-                raise InvalidInputError(f"Invalid inputs for {model.name}: {str(e)}") from e
-
-            # Build final inputs: validated non-file inputs + original file inputs
-            processed_inputs = {
-                **validated_inputs.model_dump(exclude_none=True),
-                **file_inputs,  # Override placeholders with actual file data
-            }
-
-        session = await self._get_session()
-        response = await send_request(
-            session=session,
-            base_url=self.base_url,
-            api_key=self.api_key,
-            model=model,
-            inputs=processed_inputs,
-            cancel_token=cancel_token,
-            integration=self.integration,
-        )
-
-        return response

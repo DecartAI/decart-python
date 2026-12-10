@@ -23,33 +23,14 @@ For complete documentation, guides, and examples, visit:
 
 ## Quick Start
 
-### Image Editing (Process API)
-
-```python
-import asyncio
-import os
-from decart import DecartClient, models
-
-async def main():
-    async with DecartClient(api_key=os.getenv("DECART_API_KEY")) as client:
-        # Edit an image
-        result = await client.process({
-            "model": models.image("lucy-image-2"),
-            "prompt": "Apply a painterly oil-on-canvas look while preserving the composition",
-            "data": open("input.png", "rb"),
-        })
-
-        with open("output.png", "wb") as f:
-            f.write(result)
-
-asyncio.run(main())
-```
-
 ### Video Editing (Queue API)
 
 For video editing jobs, use the queue API to submit jobs and poll for results:
 
 ```python
+import os
+from decart import DecartClient, models
+
 async with DecartClient(api_key=os.getenv("DECART_API_KEY")) as client:
     # Submit and poll automatically
     result = await client.queue.submit_and_poll({
@@ -206,7 +187,6 @@ python test_ui.py
 Then open http://localhost:7860 in your browser.
 
 The UI provides tabs for:
-- **Image Editing** - Image-to-image edits
 - **Video Editing** - Video-to-video edits
 - **Video Restyle** - Restyle videos using text prompts or reference images
 - **Tokens** - Create short-lived client tokens
